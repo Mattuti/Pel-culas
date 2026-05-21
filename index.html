@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <title>Cine Club</title>
+
+  <!-- Icono -->
+  <link rel="icon" href="data:;base64,iVBORw0KGgo=">
+
+  <!-- Vuetify -->
+  <link
+    href="https://cdn.jsdelivr.net/npm/@mdi/font@7.x/css/materialdesignicons.min.css"
+    rel="stylesheet"
+  >
+
+  <link
+    href="https://cdn.jsdelivr.net/npm/vuetify@3.5.2/dist/vuetify.min.css"
+    rel="stylesheet"
+  >
+</head>
+
+<body>
+
+<div id="app"></div>
+
+<!-- Vue -->
+<script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+
+<!-- Vuetify -->
+<script src="https://cdn.jsdelivr.net/npm/vuetify@3.5.2/dist/vuetify.min.js"></script>
+
+<script>
+
+const { createApp, ref, onMounted } = Vue;
+const { createVuetify } = Vuetify;
+
+const vuetify = createVuetify();
+
+createApp({
+
+  template: `
+  
+  <v-app class="bg-grey-darken-4">
+
+    <!-- NAVBAR -->
+    <v-app-bar
+      color="teal-darken-3"
+      elevation="3"
+    >
+
+      <v-app-bar-title class="font-weight-bold">
+        🍿 Cine Club
+      </v-app-bar-title>
+
+      <v-spacer></v-spacer>
+
+      <v-btn
+        prepend-icon="mdi-plus"
+        color="amber-accent-4"
+        class="text-black font-weight-bold mr-3"
+        @click="dialog = true"
+      >
+        Agregar Película
+      </v-btn>
+
+    </v-app-bar>
+
+    <!-- MAIN -->
+    <v-main>
+
+      <v-container>
+
+        <!-- LOADER -->
+        <v-row
+          v-if="cargando"
+          class="justify-center align-center mt-12"
+        >
+
+          <v-col
+            cols="12"
+            class="text-center"
+          >
+
+            <v-progress-circular
+              indeterminate
+              size="64"
+              color="teal-accent-3"
+            ></v-progress-circular>
+
+            <p class="mt-4 text-grey-lighten-1">
+              Cargando películas...
+            </p>
+
+          </v-col>
+
+        </v-row>
+
+        <!-- LISTA -->
+        <v-row v-else-if="peliculas.length > 0">
+
+          <v-col
+            v-for="(pelicula, index) in peliculas"
+            :key="index"
+            cols="12"
+            sm="6"
+            md="4"
+            lg="3"
+          >
+
+            <v-card
+              class="mx-auto my-3 bg-grey-gradient elevation-5 card-hover"
+              max-width="340"
+            >
+
+              <!-- BOTON ELIMINAR -->
+              <v-btn
+                icon="mdi-delete"
+                size="small"
+                color="error"
+                variant="flat"
+                class="position-absolute"
+                style="top: 10px; right: 10px; z-index: 5;"
+                @click="eliminarPelicula(pelicula.Nombre)"
+              ></v-btn>
+
+              <!-- IMAGEN -->
+              <v-img
+                :src="pelicula.Foto || fallback"
+                height="420"
+                cover
+              >
+
+                <v-card-title
+                  class="bg-black-gradient text-white font-weight-bold"
+                >
+                  {{ pelicula.Nombre }}
+                </v-card-title>
+
+              </v-img>
+
+              <!-- CONTENIDO -->
+              <v-card-text>
+
+                <!-- PUNTAJE M -->
+                <div class="mb-4">
+
+                  <div class="d-flex justify-space-between mb-1">
+
+                    <span class="text-teal-accent-2 font-weight-bold">
+                      ⭐ Puntuaje M
+                    </span>
+
+                    <v-chip
+                      size="small"
+                      color="teal-accent-2"
+                      variant="tonal"
+                    >
+                      {{ pelicula["Puntuaje M"] || 0 }}
+                    </v-chip>
+
+                  </div>
+
+                  <v-rating
+                    v-model="pelicula['Puntuaje M']"
+                    half-increments
+                    hover
+                    color="amber"
+                    active-color="amber"
+                    @update:model-value="actualizarPuntaje(pelicula)"
+                  ></v-rating>
+
+                </div>
+
+                <v-divider></v-divider>
+
+                <!-- PUNTAJE L -->
+                <div class="mt-4">
+
+                  <div class="d-flex justify-space-between mb-1">
+
+                    <span class="text-pink-accent-2 font-weight-bold">
+                      ❤️ Puntuaje L
+                    </span>
+
+                    <v-chip
+                      size="small"
+                      color="pink-accent-2"
+                      variant="tonal"
+                    >
+                      {{ pelicula["Puntuaje L"] || 0 }}
+                    </v-chip>
+
+                  </div>
+
+                  <v-rating
+                    v-model="pelicula['Puntuaje L']"
+                    half-increments
+                    hover
+                    color="amber"
+                    active-color="amber"
+                    @update:model-value="actualizarPuntaje(pelicula)"
+                  ></v-rating>
+
+                </div>
+
+              </v-card-text>
+
+            </v-card>
+
+          </v-col>
+
+        </v-row>
+
+        <!-- VACIO -->
+        <v-row
+          v-else
+          class="justify-center align-center text-center mt-12"
+        >
+
+          <v-col cols="12">
+
+            <v-icon
+              size="80"
+              color="grey-darken-1"
+            >
+              mdi-movie-open-outline
+            </v-icon>
+
+            <p class="text-h5 text-grey-lighten-1 mt-4">
+              No hay películas cargadas
+            </p>
+
+          </v-col>
+
+        </v-row>
+
+      </v-container>
+
+    </v-main>
+
+    <!-- DIALOG -->
+    <v-dialog
+      v-model="dialog"
+      max-width="500"
+    >
+
+      <v-card class="bg-grey-darken-3 text-white">
+
+        <v-card-title class="bg-teal-darken-3">
+          Nueva Película
+        </v-card-title>
+
+        <v-card-text class="pt-5">
+
+          <v-text-field
+            v-model="nuevaPelicula.Nombre"
+            label="Nombre"
+            variant="outlined"
+          ></v-text-field>
+
+          <v-text-field
+            v-model="nuevaPelicula.Foto"
+            label="URL Foto"
+            variant="outlined"
+          ></v-text-field>
+
+        </v-card-text>
+
+        <v-card-actions>
+
+          <v-spacer></v-spacer>
+
+          <v-btn
+            variant="text"
+            @click="cerrarDialog"
+          >
+            Cancelar
+          </v-btn>
+
+          <v-btn
+            color="teal-accent-3"
+            class="text-black font-weight-bold"
+            @click="guardarPelicula"
+          >
+            Guardar
+          </v-btn>
+
+        </v-card-actions>
+
+      </v-card>
+
+    </v-dialog>
+
+  </v-app>
+
+  `,
+
+  setup() {
+
+    // API
+    const API_URL = 'https://sheetdb.io/api/v1/x517yg640y0e6';
+
+    // STATES
+    const peliculas = ref([]);
+    const cargando = ref(true);
+    const dialog = ref(false);
+
+    // Imagen fallback
+    const fallback =
+      'https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?q=80&w=500';
+
+    // Nueva pelicula
+    const nuevaPelicula = ref({
+      Nombre: '',
+      Foto: '',
+      'Puntuaje M': 0,
+      'Puntuaje L': 0
+    });
+
+    // OBTENER
+    const obtenerPeliculas = async () => {
+
+      try {
+
+        cargando.value = true;
+
+        const response = await fetch(API_URL);
+
+        const data = await response.json();
+
+        peliculas.value = data.map(p => ({
+          ...p,
+          'Puntuaje M': parseFloat(p['Puntuaje M']) || 0,
+          'Puntuaje L': parseFloat(p['Puntuaje L']) || 0
+        }));
+
+      } catch (error) {
+
+        console.error(
+          'Error obteniendo películas:',
+          error
+        );
+
+      } finally {
+
+        cargando.value = false;
+
+      }
+
+    };
+
+    // GUARDAR
+    const guardarPelicula = async () => {
+
+      if (!nuevaPelicula.value.Nombre.trim()) return;
+
+      try {
+
+        await fetch(API_URL, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            data: [nuevaPelicula.value]
+          })
+        });
+
+        await obtenerPeliculas();
+
+        cerrarDialog();
+
+      } catch (error) {
+
+        console.error(
+          'Error guardando película:',
+          error
+        );
+
+      }
+
+    };
+
+    // ACTUALIZAR
+    const actualizarPuntaje = async (pelicula) => {
+
+      try {
+
+        await fetch(
+          `${API_URL}/Nombre/${encodeURIComponent(pelicula.Nombre)}`,
+          {
+            method: 'PATCH',
+            headers: {
+              'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+              data: {
+                'Puntuaje M': pelicula['Puntuaje M'],
+                'Puntuaje L': pelicula['Puntuaje L']
+              }
+            })
+          }
+        );
+
+      } catch (error) {
+
+        console.error(
+          'Error actualizando puntaje:',
+          error
+        );
+
+      }
+
+    };
+
+    // ELIMINAR
+    const eliminarPelicula = async (nombre) => {
+
+      const confirmar = confirm(
+        `¿Eliminar "${nombre}"?`
+      );
+
+      if (!confirmar) return;
+
+      try {
+
+        await fetch(
+          `${API_URL}/Nombre/${encodeURIComponent(nombre)}`,
+          {
+            method: 'DELETE'
+          }
+        );
+
+        await obtenerPeliculas();
+
+      } catch (error) {
+
+        console.error(
+          'Error eliminando película:',
+          error
+        );
+
+      }
+
+    };
+
+    // CERRAR DIALOG
+    const cerrarDialog = () => {
+
+      dialog.value = false;
+
+      nuevaPelicula.value = {
+        Nombre: '',
+        Foto: '',
+        'Puntuaje M': 0,
+        'Puntuaje L': 0
+      };
+
+    };
+
+    // Mounted
+    onMounted(() => {
+      obtenerPeliculas();
+    });
+
+    return {
+      peliculas,
+      cargando,
+      dialog,
+      nuevaPelicula,
+      guardarPelicula,
+      actualizarPuntaje,
+      eliminarPelicula,
+      cerrarDialog,
+      fallback
+    };
+
+  }
+
+})
+.use(vuetify)
+.mount('#app');
+
+</script>
+
+<style>
+
+body {
+  background:
+    radial-gradient(circle at top, #222 0%, #111 70%);
+}
+
+.bg-grey-gradient {
+  background: #262626 !important;
+  border: 1px solid #3a3a3a;
+}
+
+.bg-black-gradient {
+  background:
+    linear-gradient(
+      to top,
+      rgba(0,0,0,0.95),
+      rgba(0,0,0,0.2),
+      transparent
+    );
+}
+
+.card-hover {
+  transition: .3s;
+}
+
+.card-hover:hover {
+  transform: translateY(-5px);
+}
+
+</style>
+
+</body>
+</html>
